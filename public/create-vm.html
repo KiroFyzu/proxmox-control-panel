@@ -1,0 +1,880 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Create VM - Proxmox</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-1: #f8fffb;
+        --bg-2: #eef6ff;
+        --card: #ffffff;
+        --text: #112133;
+        --muted: #5f7187;
+        --line: #d6e3f3;
+        --accent: #0f9d8b;
+        --accent-2: #ff8a3d;
+        --danger: #cb3f3f;
+        --ok: #0f7f72;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Space Grotesk", "Segoe UI", sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(circle at 12% 10%, rgba(15, 157, 139, 0.16), transparent 30%),
+          radial-gradient(circle at 88% 12%, rgba(255, 138, 61, 0.18), transparent 30%),
+          linear-gradient(160deg, var(--bg-1), var(--bg-2));
+      }
+
+      .container {
+        max-width: 1024px;
+        margin: 0 auto;
+        padding: 28px 16px 36px;
+      }
+
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(1.6rem, 4vw, 2.2rem);
+      }
+
+      .subtitle {
+        margin: 8px 0 0;
+        color: var(--muted);
+      }
+
+      .link-button,
+      button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        border-radius: 10px;
+        padding: 10px 12px;
+        border: none;
+        background: linear-gradient(135deg, var(--accent), #0e7685);
+        color: #fff;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.16s ease, opacity 0.16s ease;
+      }
+
+      .link-button:hover,
+      button:hover {
+        transform: translateY(-1px);
+        opacity: 0.95;
+      }
+
+      .layout {
+        margin-top: 16px;
+        display: grid;
+        gap: 12px;
+        grid-template-columns: 1.6fr 1fr;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px;
+        box-shadow: 0 10px 28px rgba(18, 39, 67, 0.07);
+      }
+
+      .status {
+        margin-top: 10px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        font-size: 0.92rem;
+        background: #eef6ff;
+        border: 1px solid #d3e7ff;
+        color: #2a4f77;
+      }
+
+      .status.error {
+        background: #fff2f2;
+        border-color: #ffd0d0;
+        color: var(--danger);
+      }
+
+      .status.success {
+        background: #edfff8;
+        border-color: #c8f5e6;
+        color: var(--ok);
+      }
+
+      .form-grid {
+        margin-top: 10px;
+        display: grid;
+        gap: 10px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .field {
+        display: grid;
+        gap: 6px;
+      }
+
+      .field.full {
+        grid-column: 1 / -1;
+      }
+
+      label {
+        font-size: 0.9rem;
+        color: var(--muted);
+        font-weight: 600;
+      }
+
+      input,
+      select {
+        width: 100%;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        font: inherit;
+        padding: 10px 11px;
+        background: #fff;
+      }
+
+      .inline {
+        display: grid;
+        grid-template-columns: 1fr 110px;
+        gap: 8px;
+      }
+
+      .check-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .check-row input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        padding: 0;
+      }
+
+      .submit-row {
+        margin-top: 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .btn-secondary {
+        background: linear-gradient(135deg, #68788f, #495468);
+      }
+
+      .summary {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 8px;
+      }
+
+      .summary li {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 10px;
+      }
+
+      .summary strong {
+        display: block;
+        font-size: 0.84rem;
+        color: var(--muted);
+        margin-bottom: 3px;
+      }
+
+      .hint {
+        margin-top: 10px;
+        color: var(--muted);
+        font-size: 0.88rem;
+      }
+
+      .ssh-output {
+        margin-top: 12px;
+      }
+
+      .ssh-output pre {
+        margin: 8px 0 0;
+        background: #0d1a2b;
+        color: #ecf6ff;
+        border-radius: 10px;
+        padding: 10px;
+        overflow: auto;
+        font-size: 0.84rem;
+      }
+
+      .fade-up {
+        opacity: 0;
+        transform: translateY(8px);
+        animation: fadeUp 0.45s ease forwards;
+      }
+
+      @keyframes fadeUp {
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @media (max-width: 860px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .form-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .inline {
+          grid-template-columns: 1fr;
+        }
+
+        .submit-row {
+          flex-direction: column;
+          align-items: stretch;
+        }
+
+        .submit-row button,
+        .submit-row a {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <section class="fade-up" style="animation-delay: 0.04s">
+        <div class="topbar">
+          <div>
+            <h1>Create VM Baru</h1>
+            <p class="subtitle">Buat VM berdasarkan node terpilih, atur resource sesuai kebutuhan.</p>
+          </div>
+          <a class="link-button btn-secondary" href="/">Kembali ke Dashboard</a>
+        </div>
+      </section>
+
+      <section class="layout fade-up" style="animation-delay: 0.1s">
+        <article class="card">
+          <h2 style="margin: 0; font-size: 1.12rem">Form Resource VM</h2>
+          <p class="subtitle" style="margin-top: 6px">VMID otomatis akan diambil dari cluster saat submit.</p>
+
+          <form id="createVmForm" novalidate>
+            <div class="form-grid">
+              <div class="field">
+                <label for="clusterSelect">Cluster</label>
+                <select id="clusterSelect" required></select>
+              </div>
+
+              <div class="field">
+                <label for="nodeSelect">Node</label>
+                <select id="nodeSelect" required></select>
+              </div>
+
+              <div class="field full">
+                <label for="vmName">Nama VM</label>
+                <input id="vmName" type="text" maxlength="64" placeholder="contoh: web-prod-01" required />
+              </div>
+
+              <div class="field">
+                <label for="sshUserInput">SSH Username</label>
+                <input id="sshUserInput" type="text" maxlength="32" value="root" required />
+              </div>
+
+              <div class="field">
+                <label for="coresInput">CPU Cores</label>
+                <input id="coresInput" type="number" min="1" max="64" value="2" required />
+              </div>
+
+              <div class="field">
+                <label>Memory</label>
+                <div class="inline">
+                  <input id="memoryInput" type="number" min="256" value="2048" required />
+                  <select id="memoryUnit">
+                    <option value="mb">MB</option>
+                    <option value="gb">GB</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="diskInput">Disk Size</label>
+                <div class="inline">
+                  <input id="diskInput" type="number" min="1" max="4096" value="32" required />
+                  <select disabled>
+                    <option selected>GB</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="storageSelect">Storage Target</label>
+                <select id="storageSelect" required></select>
+              </div>
+
+              <div class="field">
+                <label for="bridgeSelect">Bridge Network</label>
+                <select id="bridgeSelect" required></select>
+              </div>
+
+              <div class="field full">
+                <label for="isoSelect">ISO (opsional, install OS nanti)</label>
+                <select id="isoSelect">
+                  <option value="">Tidak pakai ISO</option>
+                </select>
+              </div>
+
+              <div class="field full">
+                <label>Auto Start</label>
+                <div class="check-row">
+                  <input id="onbootInput" type="checkbox" checked />
+                  <span>Aktifkan onboot setelah VM berhasil dibuat</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="submit-row">
+              <button id="btnSubmit" type="submit">Create VM</button>
+              <button id="btnReload" type="button" class="btn-secondary">Reload Resource</button>
+              <button id="btnRefreshSsh" type="button" class="btn-secondary" disabled>Cek Ulang SSH Info</button>
+            </div>
+
+            <div id="formStatus" class="status" role="status">Memuat daftar cluster...</div>
+          </form>
+        </article>
+
+        <aside class="card">
+          <h2 style="margin: 0; font-size: 1.12rem">Ringkasan Request</h2>
+          <ul id="summaryList" class="summary" style="margin-top: 10px"></ul>
+          <p class="hint">
+            Setelah create VM berhasil, task id (UPID) akan ditampilkan untuk tracking di Proxmox.
+          </p>
+          <div class="ssh-output">
+            <strong style="font-size: 0.9rem; color: #5f7187">Output Akses SSH</strong>
+            <pre id="sshInfoPreview">Belum ada data SSH. Setelah create VM berhasil, detail akses akan tampil di sini.</pre>
+          </div>
+        </aside>
+      </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+      const clusterSelect = document.getElementById("clusterSelect");
+      const nodeSelect = document.getElementById("nodeSelect");
+      const vmName = document.getElementById("vmName");
+      const sshUserInput = document.getElementById("sshUserInput");
+      const coresInput = document.getElementById("coresInput");
+      const memoryInput = document.getElementById("memoryInput");
+      const memoryUnit = document.getElementById("memoryUnit");
+      const diskInput = document.getElementById("diskInput");
+      const storageSelect = document.getElementById("storageSelect");
+      const bridgeSelect = document.getElementById("bridgeSelect");
+      const isoSelect = document.getElementById("isoSelect");
+      const onbootInput = document.getElementById("onbootInput");
+      const formStatus = document.getElementById("formStatus");
+      const summaryList = document.getElementById("summaryList");
+      const btnSubmit = document.getElementById("btnSubmit");
+      const btnReload = document.getElementById("btnReload");
+      const btnRefreshSsh = document.getElementById("btnRefreshSsh");
+      const sshInfoPreview = document.getElementById("sshInfoPreview");
+      const createVmForm = document.getElementById("createVmForm");
+
+      let clusters = [];
+      let isSubmitting = false;
+      let lastCreatedVm = null;
+
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/\"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function setStatus(message, type = "info") {
+        formStatus.textContent = message;
+        formStatus.classList.remove("error", "success");
+
+        if (type === "error") {
+          formStatus.classList.add("error");
+        }
+
+        if (type === "success") {
+          formStatus.classList.add("success");
+        }
+      }
+
+      function getApiError(payload, fallback = "Request gagal") {
+        return (
+          payload?.error?.errors ||
+          payload?.error?.message ||
+          payload?.error ||
+          payload?.message ||
+          fallback
+        );
+      }
+
+      async function fetchJson(url, options = {}) {
+        const response = await fetch(url, options);
+        const payload = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          const rawError = getApiError(payload, "Request gagal");
+          throw new Error(typeof rawError === "string" ? rawError : JSON.stringify(rawError));
+        }
+
+        return payload;
+      }
+
+      function buildClusterQuery(clusterId) {
+        if (!clusterId) {
+          return "";
+        }
+
+        return `?cluster=${encodeURIComponent(clusterId)}`;
+      }
+
+      function memoryToMb() {
+        const memoryValue = Number.parseInt(memoryInput.value, 10);
+        if (!Number.isFinite(memoryValue)) {
+          return 0;
+        }
+
+        if (memoryUnit.value === "gb") {
+          return memoryValue * 1024;
+        }
+
+        return memoryValue;
+      }
+
+      function setSelectOptions(selectElement, items, mapper, emptyLabel) {
+        selectElement.innerHTML = "";
+
+        if (!items.length) {
+          const option = document.createElement("option");
+          option.value = "";
+          option.textContent = emptyLabel;
+          selectElement.appendChild(option);
+          selectElement.disabled = true;
+          return;
+        }
+
+        items.forEach((item, index) => {
+          const option = document.createElement("option");
+          const mapped = mapper(item);
+          option.value = mapped.value;
+          option.textContent = mapped.label;
+          if (index === 0) {
+            option.selected = true;
+          }
+          selectElement.appendChild(option);
+        });
+
+        selectElement.disabled = false;
+      }
+
+      function renderSummary() {
+        const memoryMb = memoryToMb();
+        const summaryItems = [
+          { label: "Cluster", value: clusterSelect.value || "-" },
+          { label: "Node", value: nodeSelect.value || "-" },
+          { label: "Nama VM", value: vmName.value.trim() || "-" },
+          { label: "SSH User", value: sshUserInput.value.trim() || "-" },
+          { label: "CPU", value: `${coresInput.value || 0} cores` },
+          { label: "Memory", value: `${memoryMb || 0} MB` },
+          { label: "Disk", value: `${diskInput.value || 0} GB` },
+          { label: "Storage", value: storageSelect.value || "-" },
+          { label: "Bridge", value: bridgeSelect.value || "-" },
+          { label: "ISO", value: isoSelect.value || "Tanpa ISO" },
+          { label: "Onboot", value: onbootInput.checked ? "Aktif" : "Nonaktif" },
+        ];
+
+        summaryList.innerHTML = summaryItems
+          .map(
+            (item) => `
+              <li>
+                <strong>${item.label}</strong>
+                <span>${item.value}</span>
+              </li>
+            `,
+          )
+          .join("");
+      }
+
+      function renderSshInfo(ssh, vmMeta = null) {
+        if (!ssh) {
+          sshInfoPreview.textContent = "Data SSH belum tersedia.";
+          return;
+        }
+
+        const vmLabel = vmMeta ? `${vmMeta.cluster}/${vmMeta.node}/${vmMeta.vmid}` : "-";
+        const noteText = Array.isArray(ssh.notes) && ssh.notes.length ? ssh.notes.join("\n- ") : "-";
+
+        sshInfoPreview.textContent = [
+          `VM: ${vmLabel}`,
+          `Hostname: ${ssh.hostname || "-"}`,
+          `Username: ${ssh.username || "-"}`,
+          `Password: ${ssh.password || "-"}`,
+          `IP: ${ssh.ip || "(belum tersedia)"}`,
+          `Port: ${ssh.port || 22}`,
+          `Command: ${ssh.command || "-"}`,
+          "Notes:",
+          `- ${noteText}`,
+        ].join("\n");
+      }
+
+      async function loadClusters() {
+        setStatus("Memuat daftar cluster...");
+
+        try {
+          clusters = await fetchJson("/clusters");
+
+          if (!clusters.length) {
+            throw new Error("Cluster tidak tersedia");
+          }
+
+          setSelectOptions(
+            clusterSelect,
+            clusters,
+            (item) => ({ value: item.id, label: `${item.id} (${item.url})` }),
+            "Cluster tidak ditemukan",
+          );
+
+          setStatus("Cluster berhasil dimuat, lanjut pilih node.");
+          await loadNodesForCluster();
+        } catch (error) {
+          setStatus(error.message, "error");
+        }
+      }
+
+      async function loadNodesForCluster() {
+        const clusterId = clusterSelect.value;
+        if (!clusterId) {
+          setStatus("Pilih cluster terlebih dahulu", "error");
+          return;
+        }
+
+        setStatus(`Memuat node untuk cluster ${clusterId}...`);
+
+        try {
+          const query = buildClusterQuery(clusterId);
+          const data = await fetchJson(`/vm/create/resources${query}`);
+          const nodes = data.nodes || [];
+
+          setSelectOptions(
+            nodeSelect,
+            nodes,
+            (item) => ({ value: item.node, label: `${item.node} (${item.status || "unknown"})` }),
+            "Node tidak tersedia",
+          );
+
+          if (!nodes.length) {
+            setSelectOptions(storageSelect, [], () => ({ value: "", label: "" }), "Storage kosong");
+            setSelectOptions(bridgeSelect, [], () => ({ value: "", label: "" }), "Bridge kosong");
+            setSelectOptions(isoSelect, [], () => ({ value: "", label: "" }), "ISO kosong");
+            setStatus("Tidak ada node pada cluster ini", "error");
+            renderSummary();
+            return;
+          }
+
+          await loadNodeResources();
+        } catch (error) {
+          setStatus(error.message, "error");
+          renderSummary();
+        }
+      }
+
+      async function loadNodeResources() {
+        const clusterId = clusterSelect.value;
+        const node = nodeSelect.value;
+
+        if (!clusterId || !node) {
+          setStatus("Cluster dan node wajib dipilih", "error");
+          return;
+        }
+
+        setStatus(`Memuat resource untuk node ${node}...`);
+
+        try {
+          const query = `${buildClusterQuery(clusterId)}&node=${encodeURIComponent(node)}`;
+          const data = await fetchJson(`/vm/create/resources${query}`);
+
+          const storages = data.storages || [];
+          const bridges = data.bridges || [];
+          const isos = data.isos || [];
+
+          setSelectOptions(
+            storageSelect,
+            storages,
+            (item) => ({
+              value: item.storage,
+              label: `${item.storage} (${item.type || "storage"})`,
+            }),
+            "Storage image tidak tersedia",
+          );
+
+          setSelectOptions(
+            bridgeSelect,
+            bridges,
+            (item) => ({
+              value: item.iface,
+              label: `${item.iface} ${Number(item.active || 0) ? "(active)" : "(inactive)"}`,
+            }),
+            "Bridge tidak tersedia",
+          );
+
+          isoSelect.innerHTML = '<option value="">Tidak pakai ISO</option>';
+          isos.forEach((iso) => {
+            const option = document.createElement("option");
+            option.value = iso.volid;
+            option.textContent = `${iso.name} [${iso.storage}]`;
+            isoSelect.appendChild(option);
+          });
+          isoSelect.disabled = false;
+
+          const warningChunks = [];
+          if (!storages.length) {
+            warningChunks.push("storage image");
+          }
+          if (!bridges.length) {
+            warningChunks.push("bridge network");
+          }
+
+          if (warningChunks.length) {
+            setStatus(`Node ${node} tidak memiliki ${warningChunks.join(" dan ")} yang siap dipakai`, "error");
+          } else {
+            setStatus(`Resource node ${node} siap digunakan (${isos.length} ISO tersedia)`);
+          }
+
+          renderSummary();
+        } catch (error) {
+          setStatus(error.message, "error");
+          renderSummary();
+        }
+      }
+
+      function validateForm() {
+        const name = vmName.value.trim();
+        const cores = Number.parseInt(coresInput.value, 10);
+        const memoryMb = memoryToMb();
+        const disk = Number.parseInt(diskInput.value, 10);
+
+        if (!clusterSelect.value) {
+          throw new Error("Cluster wajib dipilih");
+        }
+
+        if (!nodeSelect.value) {
+          throw new Error("Node wajib dipilih");
+        }
+
+        if (!name) {
+          throw new Error("Nama VM wajib diisi");
+        }
+
+        if (!/^[a-z_][a-z0-9_-]{0,31}$/i.test(sshUserInput.value.trim())) {
+          throw new Error("SSH Username tidak valid");
+        }
+
+        if (name.length < 2 || name.length > 64) {
+          throw new Error("Nama VM harus 2 sampai 64 karakter");
+        }
+
+        if (!Number.isInteger(cores) || cores < 1 || cores > 64) {
+          throw new Error("CPU cores harus di antara 1 sampai 64");
+        }
+
+        if (!Number.isInteger(memoryMb) || memoryMb < 256 || memoryMb > 1048576) {
+          throw new Error("Memory harus di antara 256 MB sampai 1048576 MB");
+        }
+
+        if (!Number.isInteger(disk) || disk < 1 || disk > 4096) {
+          throw new Error("Disk size harus di antara 1 sampai 4096 GB");
+        }
+
+        if (!storageSelect.value) {
+          throw new Error("Storage target wajib dipilih");
+        }
+
+        if (!bridgeSelect.value) {
+          throw new Error("Bridge network wajib dipilih");
+        }
+      }
+
+      async function submitCreateVm(event) {
+        event.preventDefault();
+
+        if (isSubmitting) {
+          return;
+        }
+
+        try {
+          validateForm();
+        } catch (error) {
+          setStatus(error.message, "error");
+          return;
+        }
+
+        isSubmitting = true;
+        btnSubmit.disabled = true;
+        btnSubmit.textContent = "Creating...";
+        setStatus("Mengirim request create VM...");
+
+        try {
+          const payload = {
+            cluster: clusterSelect.value,
+            node: nodeSelect.value,
+            name: vmName.value.trim(),
+            sshUser: sshUserInput.value.trim(),
+            cores: Number.parseInt(coresInput.value, 10),
+            memory: memoryToMb(),
+            diskSizeGb: Number.parseInt(diskInput.value, 10),
+            storage: storageSelect.value,
+            bridge: bridgeSelect.value,
+            onboot: onbootInput.checked,
+            iso: isoSelect.value,
+          };
+
+          const result = await fetchJson("/vm/create", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(payload),
+          });
+
+          setStatus(
+            `VM berhasil dibuat. VMID: ${result.vmid}, Task: ${result.upid || "tidak tersedia"}`,
+            "success",
+          );
+
+          lastCreatedVm = {
+            cluster: result.cluster,
+            node: result.node,
+            vmid: result.vmid,
+          };
+          btnRefreshSsh.disabled = false;
+          renderSshInfo(result.ssh, lastCreatedVm);
+
+          if (window.Swal?.fire) {
+            const sshHtml = result.ssh
+              ? `
+                <hr style="border:none;border-top:1px solid #e1ebf7;margin:10px 0;" />
+                <div><strong>SSH Hostname:</strong> ${escapeHtml(result.ssh.hostname || "-")}</div>
+                <div><strong>SSH User:</strong> ${escapeHtml(result.ssh.username || "-")}</div>
+                <div><strong>SSH Password:</strong> ${escapeHtml(result.ssh.password || "-")}</div>
+                <div><strong>SSH IP:</strong> ${escapeHtml(result.ssh.ip || "belum tersedia")}</div>
+                <div><strong>SSH Port:</strong> ${escapeHtml(result.ssh.port || 22)}</div>
+              `
+              : "";
+
+            await window.Swal.fire({
+              icon: "success",
+              title: "Create VM berhasil",
+              html: `
+                <div style="text-align:left;line-height:1.6;">
+                  <div><strong>Cluster:</strong> ${result.cluster}</div>
+                  <div><strong>Node:</strong> ${result.node}</div>
+                  <div><strong>VMID:</strong> ${result.vmid}</div>
+                  <div><strong>UPID:</strong> ${result.upid || "-"}</div>
+                  ${sshHtml}
+                </div>
+              `,
+              confirmButtonColor: "#0f9d8b",
+            });
+          }
+
+          createVmForm.reset();
+          onbootInput.checked = true;
+          memoryUnit.value = "mb";
+          sshUserInput.value = "root";
+          await loadNodeResources();
+        } catch (error) {
+          setStatus(error.message, "error");
+        } finally {
+          isSubmitting = false;
+          btnSubmit.disabled = false;
+          btnSubmit.textContent = "Create VM";
+          renderSummary();
+        }
+      }
+
+      async function refreshSshInfo() {
+        if (!lastCreatedVm) {
+          setStatus("Belum ada VM baru yang bisa dicek SSH info", "error");
+          return;
+        }
+
+        setStatus(`Mengecek ulang SSH info untuk VM ${lastCreatedVm.vmid}...`);
+
+        try {
+          const query = `?cluster=${encodeURIComponent(lastCreatedVm.cluster)}&username=${encodeURIComponent(sshUserInput.value.trim() || "root")}`;
+          const result = await fetchJson(
+            `/vm/${encodeURIComponent(lastCreatedVm.node)}/${encodeURIComponent(lastCreatedVm.vmid)}/ssh-info${query}`,
+          );
+
+          renderSshInfo(result.ssh, lastCreatedVm);
+          setStatus(`SSH info VM ${lastCreatedVm.vmid} berhasil diperbarui`, "success");
+        } catch (error) {
+          setStatus(error.message, "error");
+        }
+      }
+
+      clusterSelect.addEventListener("change", async () => {
+        await loadNodesForCluster();
+        renderSummary();
+      });
+
+      nodeSelect.addEventListener("change", async () => {
+        await loadNodeResources();
+        renderSummary();
+      });
+
+      [
+        vmName,
+        sshUserInput,
+        coresInput,
+        memoryInput,
+        memoryUnit,
+        diskInput,
+        storageSelect,
+        bridgeSelect,
+        isoSelect,
+        onbootInput,
+      ].forEach((element) => {
+        element.addEventListener("input", renderSummary);
+        element.addEventListener("change", renderSummary);
+      });
+
+      btnReload.addEventListener("click", loadNodeResources);
+      btnRefreshSsh.addEventListener("click", refreshSshInfo);
+      createVmForm.addEventListener("submit", submitCreateVm);
+
+      renderSummary();
+      loadClusters();
+    </script>
+  </body>
+</html>

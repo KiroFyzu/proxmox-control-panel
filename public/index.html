@@ -1,0 +1,982 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard Proxmox</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-1: #f8fffb;
+        --bg-2: #eef6ff;
+        --card: #ffffff;
+        --text: #112133;
+        --muted: #5f7187;
+        --line: #d6e3f3;
+        --accent: #0f9d8b;
+        --accent-2: #ff8a3d;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Space Grotesk", "Segoe UI", sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(circle at 12% 10%, rgba(15, 157, 139, 0.16), transparent 30%),
+          radial-gradient(circle at 88% 12%, rgba(255, 138, 61, 0.18), transparent 30%),
+          linear-gradient(160deg, var(--bg-1), var(--bg-2));
+      }
+
+      .container {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 28px 16px 36px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(1.6rem, 4vw, 2.3rem);
+      }
+
+      p {
+        margin: 6px 0 0;
+        color: var(--muted);
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px;
+        margin-top: 14px;
+        box-shadow: 0 10px 28px rgba(18, 39, 67, 0.07);
+      }
+
+      .parent {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+        gap: 8px;
+        min-height: 72vh;
+        margin-top: 14px;
+      }
+
+      .parent .card {
+        margin-top: 0;
+      }
+
+      .div1 {
+        grid-column: 1 / -1;
+        grid-row: 1 / 2;
+      }
+
+      .div5 {
+        grid-column: 1 / -1;
+        grid-row: 2 / 3;
+      }
+
+      .row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      .row-vm-header {
+        justify-content: flex-start;
+      }
+
+      .vm-header-actions {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .vm-control {
+        min-width: 160px;
+      }
+
+      .vm-search {
+        min-width: 240px;
+        width: min(360px, 100%);
+      }
+
+      button,
+      input,
+      select {
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        font: inherit;
+        padding: 9px 11px;
+        background: #fff;
+      }
+
+      a.link-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        border-radius: 10px;
+        padding: 9px 12px;
+        border: none;
+        background: linear-gradient(135deg, #ff8a3d, #e5631b);
+        color: #fff;
+        font-weight: 600;
+        transition: transform 0.16s ease, opacity 0.16s ease;
+      }
+
+      a.link-button:hover {
+        transform: translateY(-1px);
+        opacity: 0.95;
+      }
+
+      button {
+        border: none;
+        background: linear-gradient(135deg, var(--accent), #0e7685);
+        color: #fff;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.16s ease, opacity 0.16s ease;
+      }
+
+      button:hover {
+        transform: translateY(-1px);
+        opacity: 0.95;
+      }
+
+      .btn-stop {
+        background: linear-gradient(135deg, #f06833, #bf4d1d);
+      }
+
+      .btn-reboot {
+        background: linear-gradient(135deg, #2f77ff, #2359bf);
+      }
+
+      .btn-detail {
+        background: linear-gradient(135deg, #6c7a91, #4b5668);
+      }
+
+      .btn-delete {
+        background: linear-gradient(135deg, #d64545, #9f2626);
+      }
+
+      .status {
+        font-size: 0.92rem;
+        color: var(--muted);
+      }
+
+      .pill {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+      }
+
+      .up {
+        background: rgba(15, 157, 139, 0.14);
+        color: #0f7f72;
+      }
+
+      .down {
+        background: rgba(255, 138, 61, 0.2);
+        color: #a5511f;
+      }
+
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 8px;
+      }
+
+      .table-wrap {
+        margin-top: 10px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: auto;
+      }
+
+      .vm-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 860px;
+      }
+
+      .vm-table th,
+      .vm-table td {
+        padding: 10px;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        vertical-align: middle;
+      }
+
+      .vm-table th {
+        font-size: 0.82rem;
+        color: var(--muted);
+        background: #f7fbff;
+        position: sticky;
+        top: 0;
+        z-index: 1;
+      }
+
+      .vm-table tr:last-child td {
+        border-bottom: none;
+      }
+
+      .list-item {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 10px 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .vm-side {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+
+      .vm-actions {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .vm-actions button {
+        padding: 6px 10px;
+        font-size: 0.8rem;
+      }
+
+      .vm-actions button:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+        transform: none;
+      }
+
+      .meta {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      .mono {
+        font-family: "Consolas", "Menlo", monospace;
+      }
+
+      .usage-grid {
+        margin-top: 8px;
+        display: grid;
+        gap: 6px;
+      }
+
+      .usage-row {
+        display: grid;
+        grid-template-columns: 72px 1fr 56px;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+
+      .usage-track {
+        width: 100%;
+        height: 8px;
+        border-radius: 999px;
+        overflow: hidden;
+        background: #e8eef7;
+      }
+
+      .usage-fill {
+        display: block;
+        height: 100%;
+        border-radius: 999px;
+      }
+
+      .usage-fill.cpu {
+        background: linear-gradient(90deg, #2f77ff, #29a3ff);
+      }
+
+      .usage-fill.mem {
+        background: linear-gradient(90deg, #0f9d8b, #27b88e);
+      }
+
+      pre {
+        margin: 0;
+        background: #0d1a2b;
+        color: #ecf6ff;
+        border-radius: 12px;
+        padding: 12px;
+        overflow: auto;
+        font-size: 0.86rem;
+      }
+
+      .fade-up {
+        opacity: 0;
+        transform: translateY(8px);
+        animation: fadeUp 0.45s ease forwards;
+      }
+
+      @keyframes fadeUp {
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @media (max-width: 640px) {
+        .parent {
+          display: flex;
+          flex-direction: column;
+          min-height: auto;
+        }
+
+        .list-item {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+
+        .vm-header-actions {
+          margin-left: 0;
+          width: 100%;
+        }
+
+        .vm-control,
+        .vm-search {
+          width: 100%;
+          min-width: 0;
+        }
+
+        .usage-row {
+          grid-template-columns: 64px 1fr 52px;
+        }
+
+        button,
+        input,
+        select {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <section class="fade-up" style="animation-delay: 0.04s">
+        <h1>Dashboard Proxmox</h1>
+        <p>Frontend sederhana untuk cek node, VM, dan detail VM.</p>
+        <div class="row" style="margin-top: 12px">
+          <a class="link-button" href="/create-vm">+ Create VM Baru</a>
+        </div>
+      </section>
+
+      <div class="parent fade-up" style="animation-delay: 0.1s">
+        <section class="card div1">
+          <div class="row">
+            <select id="clusterFilter"></select>
+            <button id="btnLoadNodes">Load Nodes</button>
+            <span id="nodesStatus" class="status">Belum dimuat</span>
+          </div>
+          <ul id="nodesList" style="margin-top: 10px"></ul>
+        </section>
+
+        <section class="card div5">
+          <div class="row row-vm-header">
+            <button id="btnLoadVMs">Load Semua VM</button>
+            <span id="vmsStatus" class="status">Belum dimuat</span>
+            <div class="vm-header-actions">
+              <select id="vmStatusFilter" class="vm-control">
+                <option value="all">Status: Semua</option>
+                <option value="running">Status: Running</option>
+                <option value="stopped">Status: Stopped</option>
+              </select>
+              <select id="vmSortFilter" class="vm-control">
+                <option value="default">Sort: Default</option>
+                <option value="cpu_desc">CPU tertinggi</option>
+                <option value="cpu_asc">CPU terendah</option>
+                <option value="mem_desc">MEM tertinggi</option>
+                <option value="mem_asc">MEM terendah</option>
+              </select>
+              <button id="btnToggleAutoRefresh" type="button">Pause Auto Refresh</button>
+              <input id="vmSearch" class="vm-search" placeholder="Cari VM: nama, node, vmid, server" />
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="vm-table">
+              <thead>
+                <tr>
+                  <th>Nama VM</th>
+                  <th>Server</th>
+                  <th>Node</th>
+                  <th>VMID</th>
+                  <th>Status</th>
+                  <th>UPTIME</th>
+                  <th>CPU Usage</th>
+                  <th>MEM Usage</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="vmsList"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+      const nodesList = document.getElementById("nodesList");
+      const vmsList = document.getElementById("vmsList");
+      const nodesStatus = document.getElementById("nodesStatus");
+      const vmsStatus = document.getElementById("vmsStatus");
+      const clusterFilter = document.getElementById("clusterFilter");
+      const vmSearch = document.getElementById("vmSearch");
+      const vmStatusFilter = document.getElementById("vmStatusFilter");
+      const vmSortFilter = document.getElementById("vmSortFilter");
+      const btnToggleAutoRefresh = document.getElementById("btnToggleAutoRefresh");
+
+      let availableClusters = [];
+      let allVms = [];
+      let vmAutoRefreshTimer = null;
+      let isAutoRefreshPaused = false;
+      let isLoadingVms = false;
+
+      const VM_AUTO_REFRESH_INTERVAL = 6000;
+
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/\"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function getSelectedCluster() {
+        const value = clusterFilter.value;
+        if (!value || value === "all") {
+          return null;
+        }
+
+        return value;
+      }
+
+      function formatUsagePercent(value) {
+        if (!Number.isFinite(value)) {
+          return "0.0";
+        }
+
+        const clamped = Math.max(0, Math.min(100, value));
+        return clamped.toFixed(1);
+      }
+
+      function getCpuPercent(vm) {
+        return (Number(vm.cpu) || 0) * 100;
+      }
+
+      function getMemPercent(vm) {
+        const used = Number(vm.memory) || 0;
+        const max = Number(vm.maxMemory) || 0;
+        if (max <= 0) {
+          return 0;
+        }
+
+        return (used / max) * 100;
+      }
+
+      function formatUptime(seconds) {
+        const totalSeconds = Number.parseInt(seconds, 10);
+        if (!Number.isFinite(totalSeconds) || totalSeconds <= 0) {
+          return "0s";
+        }
+
+        const days = Math.floor(totalSeconds / 86400);
+        const hours = Math.floor((totalSeconds % 86400) / 3600);
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        const secs = totalSeconds % 60;
+
+        const parts = [];
+        if (days > 0) parts.push(`${days}d`);
+        if (hours > 0 || days > 0) parts.push(`${hours}h`);
+        if (minutes > 0 || hours > 0 || days > 0) parts.push(`${minutes}m`);
+        parts.push(`${secs}s`);
+
+        return parts.join(" ");
+      }
+
+      function updateAutoRefreshButton() {
+        btnToggleAutoRefresh.textContent = isAutoRefreshPaused ? "Resume Auto Refresh" : "Pause Auto Refresh";
+      }
+
+      function stopVmAutoRefresh() {
+        if (vmAutoRefreshTimer) {
+          clearInterval(vmAutoRefreshTimer);
+          vmAutoRefreshTimer = null;
+        }
+      }
+
+      function startVmAutoRefresh() {
+        stopVmAutoRefresh();
+        vmAutoRefreshTimer = setInterval(async () => {
+          if (isAutoRefreshPaused) {
+            return;
+          }
+
+          await loadVMs({ silent: true });
+        }, VM_AUTO_REFRESH_INTERVAL);
+      }
+
+      function toggleVmAutoRefresh() {
+        isAutoRefreshPaused = !isAutoRefreshPaused;
+        updateAutoRefreshButton();
+
+        if (isAutoRefreshPaused) {
+          vmsStatus.textContent = "Auto refresh dijeda";
+          return;
+        }
+
+        vmsStatus.textContent = "Auto refresh aktif (6 detik)";
+        loadVMs({ silent: true });
+      }
+
+      function buildClusterQuery() {
+        const cluster = getSelectedCluster();
+        if (!cluster) {
+          return "";
+        }
+
+        return `?cluster=${encodeURIComponent(cluster)}`;
+      }
+
+      async function loadClusters() {
+        clusterFilter.innerHTML = "";
+
+        try {
+          const response = await fetch("/clusters");
+          if (!response.ok) throw new Error("Gagal memuat daftar server");
+
+          const clusters = await response.json();
+          availableClusters = clusters;
+
+          if (clusters.length > 1) {
+            const allOption = document.createElement("option");
+            allOption.value = "all";
+            allOption.textContent = "Semua Server";
+            clusterFilter.appendChild(allOption);
+          }
+
+          clusters.forEach((cluster) => {
+            const option = document.createElement("option");
+            option.value = cluster.id;
+            option.textContent = `${cluster.id} (${cluster.url})`;
+            clusterFilter.appendChild(option);
+          });
+
+          if (clusters.length > 1) {
+            clusterFilter.value = "all";
+          } else if (clusters.length === 1) {
+            clusterFilter.value = clusters[0].id;
+          }
+        } catch (error) {
+          clusterFilter.innerHTML = '<option value="all">Semua Server</option>';
+          availableClusters = [];
+          nodesStatus.textContent = error.message;
+          vmsStatus.textContent = error.message;
+        }
+      }
+
+      async function loadNodes() {
+        nodesStatus.textContent = "Memuat...";
+        nodesList.innerHTML = "";
+
+        try {
+          const response = await fetch(`/nodes${buildClusterQuery()}`);
+          if (!response.ok) throw new Error("Gagal memuat nodes");
+
+          const nodes = await response.json();
+          if (!nodes.length) {
+            nodesStatus.textContent = "Tidak ada node";
+            return;
+          }
+
+          nodesList.innerHTML = nodes
+            .map(
+              (node) => `
+              <li class="list-item">
+                <div>
+                  <strong>${escapeHtml(node.node)}</strong>
+                  <div class="meta">${escapeHtml(node.type || "node")} - Server ${escapeHtml(node.cluster || "default")}</div>
+                </div>
+                <span class="pill ${node.status === "online" ? "up" : "down"}">
+                  ${escapeHtml(node.status || "unknown")}
+                </span>
+              </li>
+            `,
+            )
+            .join("");
+
+          nodesStatus.textContent = `${nodes.length} node ditemukan`;
+        } catch (error) {
+          nodesStatus.textContent = error.message;
+        }
+      }
+
+      async function loadVMs(options = {}) {
+        const { silent = false } = options;
+
+        if (isLoadingVms) {
+          return;
+        }
+
+        isLoadingVms = true;
+        if (!silent) {
+          vmsStatus.textContent = "Memuat...";
+        }
+        if (!silent) {
+          vmsList.innerHTML = "";
+        }
+
+        try {
+          const response = await fetch(`/vms${buildClusterQuery()}`);
+          if (!response.ok) throw new Error("Gagal memuat VM");
+
+          const vms = await response.json();
+          if (!vms.length) {
+            allVms = [];
+            vmsList.innerHTML = "";
+            vmsStatus.textContent = "Tidak ada VM";
+            return;
+          }
+
+          allVms = vms;
+          applyVmFilter();
+        } catch (error) {
+          vmsStatus.textContent = error.message;
+        } finally {
+          isLoadingVms = false;
+        }
+      }
+
+      function renderVms(vms) {
+        vmsList.innerHTML = vms
+            .map(
+              (vm) => `
+              <tr>
+                <td>
+                  <strong>${escapeHtml(vm.name || "(tanpa nama)")}</strong>
+                  <div class="meta">${escapeHtml(vm.name ? "QEMU VM" : "Tanpa nama")}</div>
+                </td>
+                <td>${escapeHtml(vm.cluster || "default")}</td>
+                <td>${escapeHtml(vm.node)}</td>
+                <td class="mono">${escapeHtml(vm.vmid)}</td>
+                <td>
+                  <span class="pill ${vm.status === "running" ? "up" : "down"}">
+                    ${escapeHtml(vm.status || "unknown")}
+                  </span>
+                </td>
+                <td class="mono">${escapeHtml(formatUptime(vm.uptime))}</td>
+                <td>
+                  <div class="usage-grid">
+                    <div class="usage-row">
+                      <span>CPU</span>
+                      <span class="usage-track"><span class="usage-fill cpu" style="width: ${formatUsagePercent(getCpuPercent(vm))}%"></span></span>
+                      <span>${formatUsagePercent(getCpuPercent(vm))}%</span>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="usage-grid">
+                    <div class="usage-row">
+                      <span>MEM</span>
+                      <span class="usage-track"><span class="usage-fill mem" style="width: ${formatUsagePercent(getMemPercent(vm))}%"></span></span>
+                      <span>${formatUsagePercent(getMemPercent(vm))}%</span>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="vm-actions">
+                    <button data-action="detail" data-cluster="${escapeHtml(vm.cluster || "default")}" data-node="${escapeHtml(vm.node)}" data-vmid="${escapeHtml(vm.vmid)}" class="btn-detail">Detail</button>
+                    <button data-action="start" data-cluster="${escapeHtml(vm.cluster || "default")}" data-node="${escapeHtml(vm.node)}" data-vmid="${escapeHtml(vm.vmid)}" ${vm.status === "running" ? "disabled" : ""}>Start</button>
+                    <button data-action="stop" data-cluster="${escapeHtml(vm.cluster || "default")}" data-node="${escapeHtml(vm.node)}" data-vmid="${escapeHtml(vm.vmid)}" class="btn-stop" ${vm.status === "running" ? "" : "disabled"}>Stop</button>
+                    <button data-action="reboot" data-cluster="${escapeHtml(vm.cluster || "default")}" data-node="${escapeHtml(vm.node)}" data-vmid="${escapeHtml(vm.vmid)}" class="btn-reboot" ${vm.status === "running" ? "" : "disabled"}>Reboot</button>
+                    <button data-action="delete" data-name="${escapeHtml(vm.name || `vm-${vm.vmid}`)}" data-cluster="${escapeHtml(vm.cluster || "default")}" data-node="${escapeHtml(vm.node)}" data-vmid="${escapeHtml(vm.vmid)}" class="btn-delete">Delete</button>
+                  </div>
+                </td>
+              </tr>
+            `,
+            )
+            .join("");
+      }
+
+      function applyVmFilter() {
+        if (!allVms.length) {
+          vmsList.innerHTML = "";
+          vmsStatus.textContent = "Tidak ada VM";
+          return;
+        }
+
+        const keyword = vmSearch.value.trim().toLowerCase();
+        const selectedStatus = vmStatusFilter.value;
+
+        let filteredVms = allVms.filter((vm) => {
+          if (selectedStatus === "all") {
+            return true;
+          }
+
+          return String(vm.status || "").toLowerCase() === selectedStatus;
+        });
+
+        if (keyword) {
+          filteredVms = filteredVms.filter((vm) => {
+            const haystack = `${vm.name || ""} ${vm.node || ""} ${vm.vmid || ""} ${vm.cluster || ""}`.toLowerCase();
+            return haystack.includes(keyword);
+          });
+        }
+
+        const sortMode = vmSortFilter.value;
+        const byCpu = (vm) => getCpuPercent(vm);
+        const byMem = (vm) => getMemPercent(vm);
+
+        if (sortMode === "cpu_desc") {
+          filteredVms.sort((a, b) => byCpu(b) - byCpu(a));
+        } else if (sortMode === "cpu_asc") {
+          filteredVms.sort((a, b) => byCpu(a) - byCpu(b));
+        } else if (sortMode === "mem_desc") {
+          filteredVms.sort((a, b) => byMem(b) - byMem(a));
+        } else if (sortMode === "mem_asc") {
+          filteredVms.sort((a, b) => byMem(a) - byMem(b));
+        }
+
+        renderVms(filteredVms);
+
+        if (keyword || selectedStatus !== "all" || sortMode !== "default") {
+          vmsStatus.textContent = `${filteredVms.length}/${allVms.length} VM ditemukan`;
+          return;
+        }
+
+        vmsStatus.textContent = `${allVms.length} VM ditemukan`;
+      }
+
+      async function showVmDetail(cluster, node, vmid) {
+        try {
+          const query = cluster ? `?cluster=${encodeURIComponent(cluster)}` : "";
+          const response = await fetch(`/vm/${encodeURIComponent(node)}/${encodeURIComponent(vmid)}${query}`);
+          if (!response.ok) throw new Error("VM tidak ditemukan atau request gagal");
+
+          const detail = await response.json();
+          const payload = escapeHtml(JSON.stringify(detail, null, 2));
+
+          if (window.Swal?.fire) {
+            await window.Swal.fire({
+              title: `Detail VM ${vmid}`,
+              html: `<pre style="text-align:left;margin:0;background:#0d1a2b;color:#ecf6ff;border-radius:10px;padding:12px;overflow:auto;max-height:55vh;">${payload}</pre>`,
+              width: "800px",
+              confirmButtonText: "Tutup",
+              confirmButtonColor: "#0f9d8b",
+            });
+          } else {
+            window.alert(JSON.stringify(detail, null, 2));
+          }
+        } catch (error) {
+          vmsStatus.textContent = `Gagal ambil detail VM ${vmid}: ${error.message}`;
+        }
+      }
+
+      async function runVmAction(action, cluster, node, vmid) {
+        const label = action.charAt(0).toUpperCase() + action.slice(1);
+        vmsStatus.textContent = `${label} VM ${vmid} (${cluster}) sedang diproses...`;
+
+        try {
+          const response = await fetch(`/status/${action}`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ cluster, node, vmid }),
+          });
+
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            const errorMessage =
+              result?.error?.errors ||
+              result?.error?.message ||
+              result?.error ||
+              "Request gagal";
+            throw new Error(typeof errorMessage === "string" ? errorMessage : JSON.stringify(errorMessage));
+          }
+
+          vmsStatus.textContent = `${label} VM ${vmid} (${cluster}) berhasil. Task: ${result.upid || "tidak tersedia"}`;
+          await loadVMs();
+        } catch (error) {
+          vmsStatus.textContent = `${label} VM ${vmid} (${cluster}) gagal: ${error.message}`;
+        }
+      }
+
+      async function runVmDeleteAction(cluster, node, vmid, confirmName) {
+        vmsStatus.textContent = `Delete VM ${vmid} (${cluster}) sedang diproses...`;
+
+        try {
+          const response = await fetch("/vm/delete", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ cluster, node, vmid, confirmName }),
+          });
+
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            const errorMessage =
+              result?.error?.errors ||
+              result?.error?.message ||
+              result?.error ||
+              "Request gagal";
+            throw new Error(typeof errorMessage === "string" ? errorMessage : JSON.stringify(errorMessage));
+          }
+
+          vmsStatus.textContent = `Delete VM ${vmid} (${cluster}) berhasil. Task: ${result.upid || "tidak tersedia"}`;
+          await loadVMs();
+        } catch (error) {
+          vmsStatus.textContent = `Delete VM ${vmid} (${cluster}) gagal: ${error.message}`;
+        }
+      }
+
+      async function confirmDeleteVm(cluster, node, vmid, vmName) {
+        const expectedName = String(vmName || `vm-${vmid}`).trim();
+        const message = `Ketik ulang nama VM ${expectedName} untuk mengkofirmasi hapus VM tersebut`;
+
+        if (window.Swal?.fire) {
+          const confirmation = await window.Swal.fire({
+            title: "Konfirmasi Hapus VM",
+            input: "text",
+            inputLabel: message,
+            inputPlaceholder: expectedName,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonText: "Ya, Hapus VM",
+            cancelButtonText: "Batal",
+            confirmButtonColor: "#d64545",
+            cancelButtonColor: "#5f7187",
+            preConfirm: (value) => {
+              const typed = String(value || "").trim();
+              if (typed !== expectedName) {
+                window.Swal.showValidationMessage("Nama VM tidak cocok");
+                return false;
+              }
+
+              return typed;
+            },
+          });
+
+          if (!confirmation.isConfirmed) {
+            vmsStatus.textContent = "Aksi Delete dibatalkan";
+            return;
+          }
+
+          await runVmDeleteAction(cluster, node, vmid, confirmation.value);
+          return;
+        }
+
+        const typed = window.prompt(message, "");
+        if (typed === null) {
+          vmsStatus.textContent = "Aksi Delete dibatalkan";
+          return;
+        }
+
+        if (String(typed).trim() !== expectedName) {
+          vmsStatus.textContent = "Aksi Delete dibatalkan: nama VM tidak cocok";
+          return;
+        }
+
+        await runVmDeleteAction(cluster, node, vmid, expectedName);
+      }
+
+      async function confirmVmAction(action, cluster, node, vmid) {
+        const label = action.charAt(0).toUpperCase() + action.slice(1);
+
+        if (window.Swal?.fire) {
+          const confirmation = await window.Swal.fire({
+            title: "Konfirmasi ingin melakukan aksi ini?",
+            text: `${label} untuk VMID ${vmid} di node ${node} (server ${cluster})`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonText: "Ya, lanjutkan",
+            cancelButtonText: "Batal",
+            confirmButtonColor: "#0f9d8b",
+            cancelButtonColor: "#5f7187",
+          });
+
+          if (!confirmation.isConfirmed) {
+            vmsStatus.textContent = `Aksi ${label} dibatalkan`;
+            return;
+          }
+        } else {
+          const ok = window.confirm(`Konfirmasi ingin melakukan aksi ini?\n${label} VMID ${vmid} di node ${node} (server ${cluster})`);
+          if (!ok) {
+            vmsStatus.textContent = `Aksi ${label} dibatalkan`;
+            return;
+          }
+        }
+
+        await runVmAction(action, cluster, node, vmid);
+      }
+
+      document.getElementById("btnLoadNodes").addEventListener("click", loadNodes);
+      document.getElementById("btnLoadVMs").addEventListener("click", loadVMs);
+      vmSearch.addEventListener("input", applyVmFilter);
+      vmStatusFilter.addEventListener("change", applyVmFilter);
+      vmSortFilter.addEventListener("change", applyVmFilter);
+      btnToggleAutoRefresh.addEventListener("click", toggleVmAutoRefresh);
+      clusterFilter.addEventListener("change", () => {
+        loadNodes();
+        loadVMs();
+      });
+
+      vmsList.addEventListener("click", async (event) => {
+        const button = event.target.closest("button[data-action]");
+        if (!button || button.disabled) return;
+
+        const {
+          action,
+          cluster,
+          node,
+          vmid,
+          name,
+        } = button.dataset;
+
+        if (action === "detail") {
+          await showVmDetail(cluster, node, vmid);
+          return;
+        }
+
+        if (action === "delete") {
+          await confirmDeleteVm(cluster, node, vmid, name);
+          return;
+        }
+
+        await confirmVmAction(action, cluster, node, vmid);
+      });
+
+      loadClusters();
+      updateAutoRefreshButton();
+      loadVMs({ silent: true });
+      startVmAutoRefresh();
+    </script>
+  </body>
+</html>
